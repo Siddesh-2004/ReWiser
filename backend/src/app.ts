@@ -35,6 +35,25 @@ app.get('/health', (_req, res) => {
 
 app.use('/auth', authRouter); // public: login and callback
 
+app.use((req, res, next) => {
+  if (req.method !== 'POST' || !/^\/quizzes\/questions\/[^/]+\/answer\/?$/.test(req.path)) {
+    return next();
+  }
+
+  const startedAt = Date.now();
+  console.info('[audio-upload] ingress received', {
+    contentType: req.get('content-type'),
+    contentLength: req.get('content-length'),
+  });
+  res.on('finish', () => {
+    console.info('[audio-upload] ingress response', {
+      statusCode: res.statusCode,
+      durationMs: Date.now() - startedAt,
+    });
+  });
+  next();
+});
+
 app.use(requireAuth); // everything registered below this line needs a session token
 
 app.use('/items', itemsRouter);
