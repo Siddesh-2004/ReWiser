@@ -31,10 +31,18 @@ export const answer = asyncHandler(async (req: Request, res: Response) => {
 
   let result;
   if (req.file) {
+    console.info('[audio-upload] file parsed', {
+      mimeType: req.file.mimetype,
+      sizeBytes: req.file.size,
+    });
     result = await submitAnswer(req.userId!, questionId, {
       audio: { buffer: req.file.buffer, mimeType: req.file.mimetype },
     });
   } else {
+    console.warn('[audio-upload] request had no audio file', {
+      contentType: req.get('content-type'),
+      bodyFields: Object.keys(req.body ?? {}),
+    });
     const text = typeof req.body?.answer === 'string' ? req.body.answer.trim() : '';
     if (!text) throw new ApiError(400, 'Send an audio file or a text answer');
     result = await submitAnswer(req.userId!, questionId, { text });

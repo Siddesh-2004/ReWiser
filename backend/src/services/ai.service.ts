@@ -11,13 +11,29 @@ const TIMEOUT_MS = 90_000;
 
 async function call<T>(path: string, init: RequestInit): Promise<T> {
   let res: Response;
+  const startedAt = Date.now();
+  const isAudioEvaluation = path === '/evaluate/audio';
+  if (isAudioEvaluation) console.info('[ai-server] audio evaluation started');
   try {
     res = await fetch(`${requireEnv('AI_SERVER_URL')}${path}`, {
       ...init,
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
-  } catch {
+  } catch (error) {
+    if (isAudioEvaluation) {
+      console.error('[ai-server] audio request failed before response', {
+        durationMs: Date.now() - startedAt,
+        errorName: error instanceof Error ? error.name : 'UnknownError',
+        message: error instanceof Error ? error.message : String(error),
+      });
+    }
     throw new ApiError(502, 'AI server is unreachable');
+  }
+  if (isAudioEvaluation) {
+    console.info('[ai-server] audio response received', {
+      statusCode: res.status,
+      durationMs: Date.now() - startedAt,
+    });
   }
   if (!res.ok) throw new ApiError(502, `AI server failed (${res.status})`);
   return (await res.json()) as T;

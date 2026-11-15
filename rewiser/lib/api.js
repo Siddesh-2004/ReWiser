@@ -40,6 +40,14 @@ async function request(method, path, body, timeoutMs = 30000, multipart = false)
   } catch (e) {
     if (e instanceof ApiError) throw e;
     if (e.name === 'AbortError') throw new ApiError(0, 'The server took too long to respond');
+    if (multipart) {
+      console.warn('Multipart request failed before response', {
+        method,
+        path,
+        name: e?.name,
+        message: e?.message,
+      });
+    }
     throw new ApiError(0, 'Cannot reach the server. Check your connection and the API URL.');
   } finally {
     clearTimeout(timer);
