@@ -17,6 +17,9 @@ async function request(method, path, body, timeoutMs = 30000, multipart = false)
   const token = handlers.getToken();
 
   try {
+    if (multipart && __DEV__) {
+      console.info('Multipart request starting', { method, path, hasToken: Boolean(token) });
+    }
     const res = await fetch(`${API_URL}${path}`, {
       method,
       headers: {
@@ -26,6 +29,9 @@ async function request(method, path, body, timeoutMs = 30000, multipart = false)
       body: body === undefined ? undefined : multipart ? body : JSON.stringify(body),
       signal: controller.signal,
     });
+    if (multipart && __DEV__) {
+      console.info('Multipart response received', { method, path, status: res.status });
+    }
 
     let json = null;
     try {

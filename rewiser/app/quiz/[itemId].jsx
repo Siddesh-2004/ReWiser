@@ -94,25 +94,31 @@ export default function Quiz() {
           return;
         }
         const form = new FormData();
-        if (Platform.OS === 'web') {
-          const audioResponse = await fetch(recordingUri);
-          const audioBlob = await audioResponse.blob();
-          if (!audioBlob.size) throw new Error('The recording is empty. Record your answer again.');
-          const extension = audioBlob.type.includes('webm') ? 'webm' : 'ogg';
-          form.append('audio', audioBlob, `answer.${extension}`);
-        } else {
-          form.append('audio', {
-            uri: recordingUri,
-            name: 'answer.m4a',
-            type: 'audio/mp4',
+        const audioResponse = await fetch(recordingUri);
+        const recordingBlob = await audioResponse.blob();
+        if (!recordingBlob.size) throw new Error('The recording is empty. Record your answer again.');
+        const mimeType = recordingBlob.type || (Platform.OS === 'web' ? 'audio/webm' : 'audio/mp4');
+        const audioBlob = recordingBlob.type
+          ? recordingBlob
+          : new Blob([recordingBlob], { type: mimeType });
+        const filename = Platform.OS === 'web'
+          ? `answer.${mimeType.includes('webm') ? 'webm' : 'ogg'}`
+          : 'answer.m4a';
+        form.append('audio', audioBlob, filename);
+        form.append('question', question.question);
+        if (__DEV__) {
+          console.info('[audio-upload] submit started', {
+            platform: Platform.OS,
+            hasRecordingUri: Boolean(recordingUri),
+            audioType: Platform.OS === 'web' ? 'Blob' : 'audio/mp4',
           });
         }
-        form.append('question', question.question);
         result = await api.postMultipart(
           `/quizzes/questions/${question.id}/answer`,
           form,
           120000,
         );
+        if (__DEV__) console.info('[audio-upload] submit completed');
       } else {
         if (!answerText.trim()) {
           setError('Type an answer before submitting.');
