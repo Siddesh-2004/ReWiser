@@ -17,7 +17,7 @@ const MAX_NOTE_CHARS = 12_000;
 
 // Model names come from .env so you can swap free models without touching code
 const sttModel = () => process.env.GROQ_STT_MODEL || 'whisper-large-v3-turbo';
-const summaryModel = () => process.env.GROQ_SUMMARY_MODEL || 'llama-3.1-8b-instant';
+const summaryModel = () => process.env.GROQ_SUMMARY_MODEL || 'openai/gpt-oss-20b';
 const mainModel = () => process.env.OPENROUTER_MODEL || 'meta-llama/llama-3.3-70b-instruct:free';
 
 // ---------- low-level HTTP ----------
@@ -58,6 +58,8 @@ async function chat(provider: 'groq' | 'openrouter', messages: Msg[], maxTokens:
       messages,
       temperature: 0.3,
       max_tokens: maxTokens,
+      // gpt-oss is a reasoning model: keep thinking short so it doesn't eat the token budget
+      ...(groq ? { reasoning_effort: 'low' } : {}),
     }),
     true,
   );
@@ -135,7 +137,7 @@ async function summarize(title: string, content: string): Promise<string> {
       },
       { role: 'user', content: `Title: ${title}\n\n${note}` },
     ],
-    900,
+    1500,
   );
   // If the small model returns nothing, fall back to the raw (truncated) note
   return summary || note;
