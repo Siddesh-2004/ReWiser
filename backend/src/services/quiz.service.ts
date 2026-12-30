@@ -167,7 +167,7 @@ export async function submitAnswer(userId: string, questionId: string, input: An
     difficulty: row.quiz.difficulty,
   };
 
-  // The slow part (10-16s): ask the AI server to judge the answer
+  // The slow part (10-16s): transcribe (audio) and grade the answer
   const result =
     'audio' in input
       ? await evaluateAudio({ ...base, audio: input.audio.buffer, mimeType: input.audio.mimeType }).then(
@@ -175,7 +175,7 @@ export async function submitAnswer(userId: string, questionId: string, input: An
             mode: 'audio' as const,
             transcript: r.transcript,
             correctnessScore: clamp(r.correctnessScore),
-            fluencyScore: clamp(r.fluencyScore),
+            fluencyScore: null,
             feedback: r.feedback,
           }),
         )
